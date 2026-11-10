@@ -1,0 +1,22 @@
+CombatResolver::ResolveCombatRound    means that a turn is being processed (a person in the circle is casting)
+WizGameStats    tells stats about crit params?
+CanCastSpell ID(19140547) casterPips(0) casterPowerPips(0) casterShadowPips(0)   gives maybe pip counts?  
+
+
+
+Finding participant pip counts after a cast:
+START
+CombatResolver::ResolveCombatRound. Duel ID:2460935721403147886 Round:6 Caster:4 Spell:Power Nova
+
+END
+Processing spell pips - ID(19140547) rank(7) shadowRank(0) curPips(0) curPowerPips(1)
+
+
+
+
+Damage was dealt:
+START 
+EffectTargetPairList::ProcessTargets. Caster:4 Target:0 Effect:kDamage Param:3425
+
+END
+EffectTargetPairList::ProcessTargets. Caster:4 Target:0 Effect:kDamage Param:3425
