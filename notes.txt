@@ -19,4 +19,20 @@ START
 EffectTargetPairList::ProcessTargets. Caster:4 Target:0 Effect:kDamage Param:3425
 
 END
-EffectTargetPairList::ProcessTargets. Caster:4 Target:0 Effect:kDamage Param:3425
+None
+
+
+
+
+Modifying health of participant:
+START
+ModifyHealth called OwnerID:21882868, m_playerHealth:2840, a_deltaHealth:-6086
+
+END
+None
+
+
+
+
+
+May have some trouble getting the AI to choose to use wards, might have to simulate one more step for wards in order to get rewards

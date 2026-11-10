@@ -1,5 +1,4 @@
 from Objects import Player, Enemy
-from LogParser import 
 import asyncio
 
 class BattleState:
@@ -11,4 +10,4 @@ class BattleState:
         playerFlag = False
         availableCardsFlag = False
         while not (playerFlag and enemiesFlag and availableCardsFlag):
-            l
+            pass

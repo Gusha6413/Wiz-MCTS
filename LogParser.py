@@ -2,6 +2,8 @@ from collections import deque
 from LogReader import readerInstance as Reader
 from json import load as jsonload
 from re import compile
+from time import time
+
 
 class EventHandler():
     def __init__(self, description, startCondition, endCondition): #An endCondition of None means the event is a single line event
@@ -18,8 +20,18 @@ class LogParser():
     eventHandlers = { #We do this as a dict so it can be accessed by on-demand queries
         "DEBUGDUMPDUEL": EventHandler(
             description="Capture DEBUGDUMPDUEL for end of last round participant info",
-            startCondition="---BEGIN DEBUGDUMPDUEL---",
-            endCondition="---END DEBUGDUMPDUEL---"
+            startCondition=r"---BEGIN DEBUGDUMPDUEL---",
+            endCondition=r"MSG_CombatActions are for a duel this player is involved in."
+        ),
+        "HealthModified": EventHandler(
+            description="Capture all health modifier events with the ID of the caster and their health change",
+            startCondition=r"ModifyHealth called OwnerID:(?<id>-?\d+), m_playerHealth:(?<health>-?\d+), a_deltaHealth:(?<dHealth>-?\d+)",
+            endCondition=None
+        ),
+        "Planning phase start": EventHandler(
+            description="Capture planning phase start and duel ID",
+            startCondition=r"Entering Planning Phase, Duel: (?<duelID>\d+)",
+            endCondition=None
         )
     }
     async def scanAndSortEvents(self): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
@@ -37,15 +49,12 @@ class LogParser():
                     #Purge check
                     if len(self.eventHandlers[handlerKey].capturedEventsQueue) > self.settings["eventhandler-event-queue-limit"]:
                         self.eventHandlers[handlerKey].capturedEventsQueue.popleft()
+                        
                 #Check for end flag and ignore end flags that didn't have a correlating start flag
                 if (handlerValue.endCondition is None) or (handlerValue.endCondition.search(line) and self.eventHandlers[handlerKey].ongoing):
                     self.eventCounter -= 1
                     self.eventHandlers[handlerKey].ongoing = False
-    
-    class ParticipantUpdates():
-        @staticmethod
-        def retrieve():
-            pass
+        
 
 
 """Procedure for sorting log line events
