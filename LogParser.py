@@ -25,12 +25,12 @@ class LogParser():
         ),
         "HealthModified": EventHandler(
             description="Capture all health modifier events with the ID of the caster and their health change",
-            startCondition=r"ModifyHealth called OwnerID:(?<id>-?\d+), m_playerHealth:(?<health>-?\d+), a_deltaHealth:(?<dHealth>-?\d+)",
+            startCondition=r"ModifyHealth called OwnerID:(-?\d+), m_playerHealth:(-?\d+), a_deltaHealth:(-?\d+)",
             endCondition=None
         ),
         "Planning phase start": EventHandler(
             description="Capture planning phase start and duel ID",
-            startCondition=r"Entering Planning Phase, Duel: (?<duelID>\d+)",
+            startCondition=r"Entering Planning Phase, Duel: (\d+)",
             endCondition=None
         )
     }
@@ -54,8 +54,9 @@ class LogParser():
                 if (handlerValue.endCondition is None) or (handlerValue.endCondition.search(line) and self.eventHandlers[handlerKey].ongoing):
                     self.eventCounter -= 1
                     self.eventHandlers[handlerKey].ongoing = False
+        return
         
-
+logParserInstance = LogParser()
 
 """Procedure for sorting log line events
 #Take each line and store as variable as it comes in, and check against predefined regex for start conditions
@@ -82,4 +83,13 @@ FOR ENEMY:
     Lookup table for enemy spells / maybe HTML request to wiki to scrape?
     Convert enemy spells to Spell objects
 Return new pips, ppips, health, and effects
+"""
+
+
+"""Procedure for tree search
+Tree simulations would score the highest given
+- Maximize player health
+- Minimize enemy health total
+- Minimize rounds to enemy death
+- value(tree)= (-(enemy health sum) + (player health)) / rounds
 """
