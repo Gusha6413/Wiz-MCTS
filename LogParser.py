@@ -1,7 +1,7 @@
 from collections import deque
 from LogReader import readerInstance as Reader
 from json import load as jsonload
-import re
+from re import compile
 
 class EventHandler():
     def __init__(self, description, startCondition, endCondition):
@@ -22,27 +22,26 @@ class LogParser():
             endCondition="---END DEBUGDUMPDUEL---"
         )
     }
-    def scanAndSortEvents(self): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
-        for line in Reader.readLines():
+    async def scanAndSortEvents(self): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
+        async for line in Reader.readLines():
             handler: EventHandler
             for handlerKey, handlerValue in self.eventHandlers.items():
                 #Check for start flag and ignore duplicates
                 if handlerValue.startCondition.search(line) and not self.eventHandlers[handlerKey].ongoing:
                     self.eventCounter += 1
                     self.eventHandlers[handlerKey].ongoing = True
-                    self.eventHandlers[handlerKey].append(deque())
+                    self.eventHandlers[handlerKey].capturedEventsQueue.append(deque())
 
                 if handlerValue.ongoing:
                     currentEventQueue = self.eventHandlers[handlerKey].capturedEventsQueue[-1]
                     currentEventQueue.append(line)
                     #Purge check
-                    if len(self.eventHandlers[handlerKey].capturedEventsQueue) > settings["eventhandler-event-queue-limit"]:
+                    if len(self.eventHandlers[handlerKey].capturedEventsQueue) > self.settings["eventhandler-event-queue-limit"]:
                         self.eventHandlers[handlerKey].capturedEventsQueue.popleft()
                 #Check for end flag and ignore end flags that didn't have a correlating start flag
                 if handlerValue.endCondition.search(line) and self.eventHandlers[handlerKey].ongoing:
                     self.eventCounter -= 1
                     self.eventHandlers[handlerKey].ongoing = False
-                    logLocation
     
     class ParticipantUpdates():
         @staticmethod
