@@ -1,3 +1,4 @@
 {
-    "log": "C:\\ProgramData\\KingsIsle Entertainment\\Wizard101\\Bin\\WizardClient.log"
+    "log": "C:\\ProgramData\\KingsIsle Entertainment\\Wizard101\\Bin\\WizardClient.log",
+    "eventhandler-event-queue-limit": 100 //The limit of log lines added to a queue before oldest are purged
 }

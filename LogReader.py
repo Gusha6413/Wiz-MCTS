@@ -1,20 +1,20 @@
 import time
 from json import load as jsonload
+from asyncio import sleep as asyncsleep
+from aiofiles import open as asyncopen
 
 class Reader():
     def __init__(self):
-        self.log = jsonload(open("settings.json"))["log"]
+        with open("settings.json") as settings:
+            self.logLocation = jsonload(settings)["log"]
 
-    def readLines(self):
-        with open(self.log, "r") as self.log:
+    async def readLines(self):
+        async with asyncopen(self.logLocation, "r") as logFile:
             while True:
-                line = self.log.readline()
+                line = await logFile.readline()
                 if not line:
-                    time.sleep(0.1)
+                    await asyncsleep(0.1)
                     continue
                 yield line
 
-
-for line in Reader().readLines():
-    if "CombatResolver" in line:
-        print(line)
+readerInstance = Reader()
