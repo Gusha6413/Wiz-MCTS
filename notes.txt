@@ -1,6 +1,6 @@
 CombatResolver::ResolveCombatRound    means that a turn is being processed (a person in the circle is casting)
 WizGameStats    tells stats about crit params?
-CanCastSpell ID(19140547) casterPips(0) casterPowerPips(0) casterShadowPips(0)   gives maybe pip counts?  
+CanCastSpell ID(19140547) casterPips(0) casterPowerPips(0) casterShadowPips(0)   runs for all cards in hand, may be useful 
 
 
 
@@ -10,7 +10,6 @@ CombatResolver::ResolveCombatRound. Duel ID:2460935721403147886 Round:6 Caster:4
 
 END
 Processing spell pips - ID(19140547) rank(7) shadowRank(0) curPips(0) curPowerPips(1)
-
 
 
 
@@ -32,6 +31,9 @@ END
 None
 
 
+
+NEED:
+Association of caster index (sc subcircle) and UUID
 
 
 

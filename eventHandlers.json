@@ -13,5 +13,10 @@
         "description": "Capture planning phase start and duel ID",
         "startCondition": "Entering Planning Phase, Duel: (\\d+)",
         "endCondition": null
+    },
+    "post-spell-pip-counts": {
+        "description": "Capture post-spell pip counts from participant of capture group 1.",
+        "startCondition": "Processing spell pips - ID\\((\\d+)\\) rank\\((\\d+)\\) shadowRank\\((\\d+)\\) curPips\\((\\d+)\\) curPowerPips\\((\\d+)\\)",
+        "endCondition": null
     }
 }
