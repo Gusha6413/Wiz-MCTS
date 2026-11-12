@@ -3,6 +3,8 @@ from LogReader import readerInstance as Reader
 from json import load as jsonload
 from re import compile
 from time import time
+from settingsLoader import settingsInstance as settings
+from settingsLoader import SettingsMappings
 
 
 class EventHandler():
@@ -15,24 +17,14 @@ class EventHandler():
 
 class LogParser():
     eventCounter = 0 #For debugging info, if never strays from {0, 1} we can optimize scanEvents drastically
-    with open("settings.json") as settingsFile:
-        settings = jsonload(settingsFile)
+    with open (settings.grab(SettingsMappings.EVENTHANDLERS_LOC)) as eventHandlersFile:
+        eventHandlerJSON = jsonload(eventHandlersFile)
     eventHandlers = { #We do this as a dict so it can be accessed by on-demand queries
-        "DEBUGDUMPDUEL": EventHandler(
-            description="Capture DEBUGDUMPDUEL for end of last round participant info",
-            startCondition=r"---BEGIN DEBUGDUMPDUEL---",
-            endCondition=r"MSG_CombatActions are for a duel this player is involved in."
-        ),
-        "HealthModified": EventHandler(
-            description="Capture all health modifier events with the ID of the caster and their health change",
-            startCondition=r"ModifyHealth called OwnerID:(-?\d+), m_playerHealth:(-?\d+), a_deltaHealth:(-?\d+)",
-            endCondition=None
-        ),
-        "Planning phase start": EventHandler(
-            description="Capture planning phase start and duel ID",
-            startCondition=r"Entering Planning Phase, Duel: (\d+)",
-            endCondition=None
-        )
+        EventHandler(
+            description=eventHandlerJSONObject["description"],
+            startCondition=eventHandlerJSONObject["startCondition"],
+            endCondition=eventHandlerJSONObject["endCondition"]
+        ) for _key, eventHandlerJSONObject in eventHandlerJSON.items()
     }
     async def scanAndSortEvents(self): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
         async for line in Reader.readLines():
@@ -47,7 +39,7 @@ class LogParser():
                     currentEventQueue = self.eventHandlers[handlerKey].capturedEventsQueue[-1]
                     currentEventQueue.append(line)
                     #Purge check
-                    if len(self.eventHandlers[handlerKey].capturedEventsQueue) > self.settings["eventhandler-event-queue-limit"]:
+                    if len(self.eventHandlers[handlerKey].capturedEventsQueue) > settings["eventhandler-event-queue-limit"]:
                         self.eventHandlers[handlerKey].capturedEventsQueue.popleft()
                         
                 #Check for end flag and ignore end flags that didn't have a correlating start flag

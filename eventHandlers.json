@@ -1,0 +1,17 @@
+{
+    "previous-round-participant-info": {
+        "description": "Capture DEBUGDUMPDUEL for end of last round participant info",
+        "startCondition": "---BEGIN DEBUGDUMPDUEL---",
+        "endCondition": "MSG_CombatActions are for a duel this player is involved in."
+    },
+    "participant-health-modified": {
+        "description": "Capture all health modifier events with the ID of the caster and their health change",
+        "startCondition": "ModifyHealth called OwnerID:(-?\\d+), m_playerHealth:(-?\\d+), a_deltaHealth:(-?\\d+)",
+        "endCondition": null
+    },
+    "round-planning-phase-start": {
+        "description": "Capture planning phase start and duel ID",
+        "startCondition": "Entering Planning Phase, Duel: (\\d+)",
+        "endCondition": null
+    }
+}

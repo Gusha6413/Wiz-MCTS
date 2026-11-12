@@ -1,12 +1,12 @@
 import time
-from json import load as jsonload
 from asyncio import sleep as asyncsleep
 from aiofiles import open as asyncopen
+from settingsLoader import settingsInstance
+from settingsLoader import SettingsMappings
 
 class Reader():
     def __init__(self):
-        with open("settings.json") as settings:
-            self.logLocation = jsonload(settings)["log"]
+        self.logLocation = settingsInstance.grab(SettingsMappings.DEV_LOG_LOC) if settingsInstance.grab(SettingsMappings.DEV_MODE) else settingsInstance.grab(SettingsMappings.LOG_LOC)
 
     async def readLines(self):
         async with asyncopen(self.logLocation, "r") as logFile:
