@@ -20,35 +20,40 @@ class LogParser():
     with open (settings.grab(SettingsMappings.EVENTHANDLERS_LOC)) as eventHandlersFile:
         eventHandlerJSON = jsonload(eventHandlersFile)
     eventHandlers = { #We do this as a dict so it can be accessed by on-demand queries
-        EventHandler(
+        _key: EventHandler(
             description=eventHandlerJSONObject["description"],
             startCondition=eventHandlerJSONObject["startCondition"],
             endCondition=eventHandlerJSONObject["endCondition"]
         ) for _key, eventHandlerJSONObject in eventHandlerJSON.items()
     }
-    async def scanAndSortEvents(self): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
-        async for line in Reader.readLines():
-            for handlerKey, handlerValue in self.eventHandlers.items():
+
+    @staticmethod
+    def wipeEventHandlerQueues(keyList = [_key for _key in LogParser.eventHandlers.keys()]):
+        for key in keyList:
+            eventHandlerObj: EventHandler = LogParser.eventHandlers[key]
+            eventHandlerObj.capturedEventsQueue.clear()
+
+    @staticmethod
+    def scanAndSortEvents(): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
+        for line in Reader.pollLineBatch():
+            for handlerKey, handlerValue in LogParser.eventHandlers.items():
                 #Check for start flag and ignore duplicates
-                if handlerValue.startCondition.search(line) and not self.eventHandlers[handlerKey].ongoing:
-                    self.eventCounter += 1
-                    self.eventHandlers[handlerKey].ongoing = True
-                    self.eventHandlers[handlerKey].capturedEventsQueue.append(deque())
+                if handlerValue.startCondition.search(line) and not LogParser.eventHandlers[handlerKey].ongoing:
+                    LogParser.eventCounter += 1
+                    LogParser.eventHandlers[handlerKey].ongoing = True
+                    LogParser.eventHandlers[handlerKey].capturedEventsQueue.append(deque())
 
                 if handlerValue.ongoing:
-                    currentEventQueue = self.eventHandlers[handlerKey].capturedEventsQueue[-1]
+                    currentEventQueue = LogParser.eventHandlers[handlerKey].capturedEventsQueue[-1]
                     currentEventQueue.append(line)
                     #Purge check
-                    if len(self.eventHandlers[handlerKey].capturedEventsQueue) > settings["eventhandler-event-queue-limit"]:
-                        self.eventHandlers[handlerKey].capturedEventsQueue.popleft()
+                    if len(LogParser.eventHandlers[handlerKey].capturedEventsQueue) > settings["eventhandler-event-queue-limit"]:
+                        LogParser.eventHandlers[handlerKey].capturedEventsQueue.popleft()
                         
                 #Check for end flag and ignore end flags that didn't have a correlating start flag
-                if (handlerValue.endCondition is None) or (handlerValue.endCondition.search(line) and self.eventHandlers[handlerKey].ongoing):
-                    self.eventCounter -= 1
-                    self.eventHandlers[handlerKey].ongoing = False
-        return
-        
-logParserInstance = LogParser()
+                if (handlerValue.endCondition is None) or (handlerValue.endCondition.search(line) and LogParser.eventHandlers[handlerKey].ongoing):
+                    LogParser.eventCounter -= 1
+                    LogParser.eventHandlers[handlerKey].ongoing = False
 
 """Procedure for sorting log line events
 #Take each line and store as variable as it comes in, and check against predefined regex for start conditions
