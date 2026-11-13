@@ -18,5 +18,10 @@
         "description": "Capture post-spell pip counts from participant of capture group 1.",
         "startCondition": "Processing spell pips - ID\\((\\d+)\\) rank\\((\\d+)\\) shadowRank\\((\\d+)\\) curPips\\((\\d+)\\) curPowerPips\\((\\d+)\\)",
         "endCondition": null
+    },
+    "entire-round": {
+        "description": "Capture all events from the start of the round to the end of the round (if new round start)",
+        "startCondition": "\\[DBGM\\] CORE_SEER       Entering Planning Phase, Duel: (\\d+), Time: (\\d+[\\.\\d]+)",
+        "endCondition": "\\[DBGM\\] CORE_SEER       Entering Planning Phase, Duel: (\\d+), Time: (\\d+[\\.\\d]+)"
     }
 }

@@ -1,7 +1,7 @@
 {
     "log-location": "C:/ProgramData/KingsIsle Entertainment/Wizard101/Bin/WizardClient.log",
     "developer-mode": true,
-    "developer-log-location": "notes.txt",
+    "developer-log-location": "WizardClient.log",
     "eventhandler-event-queue-limit": 100,
     "eventhandler-json-location": "eventHandlers.json"
 }

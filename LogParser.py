@@ -1,59 +1,49 @@
 from collections import deque
-from LogReader import readerInstance as Reader
 from json import load as jsonload
 from re import compile
-from time import time
 from settingsLoader import settingsInstance as settings
 from settingsLoader import SettingsMappings
+from LogReader import Reader
 
 
 class EventHandler():
-    def __init__(self, description, startCondition, endCondition): #An endCondition of None means the event is a single line event
+    def __init__(self, description, startCondition, callback):
         self.description = description
-        self.startCondition = compile(startCondition)
-        self.endCondition = compile(endCondition) if endCondition else None
-        self.capturedEventsQueue: deque = deque() # A queue that will contain queues of captures frames. 1 internal queue per captured event.
-        self.ongoing = False
+        self.startConditionRaw = startCondition
+        self.startConditionCompiled = compile(startCondition)
+        self.callback = callback
 
-class LogParser():
-    eventCounter = 0 #For debugging info, if never strays from {0, 1} we can optimize scanEvents drastically
-    with open (settings.grab(SettingsMappings.EVENTHANDLERS_LOC)) as eventHandlersFile:
-        eventHandlerJSON = jsonload(eventHandlersFile)
-    eventHandlers = { #We do this as a dict so it can be accessed by on-demand queries
-        _key: EventHandler(
-            description=eventHandlerJSONObject["description"],
-            startCondition=eventHandlerJSONObject["startCondition"],
-            endCondition=eventHandlerJSONObject["endCondition"]
-        ) for _key, eventHandlerJSONObject in eventHandlerJSON.items()
+class LogParser:
+    currentBatch = deque()
+    eventHandlers : dict[str, EventHandler] = {
     }
 
     @staticmethod
-    def wipeEventHandlerQueues(keyList = [_key for _key in LogParser.eventHandlers.keys()]):
-        for key in keyList:
-            eventHandlerObj: EventHandler = LogParser.eventHandlers[key]
-            eventHandlerObj.capturedEventsQueue.clear()
+    def setupEventHandler(description, startCondition, callbackInstance):
+        LogParser.eventHandlers[startCondition] = EventHandler(
+            description=description,
+            startCondition=startCondition,
+            callback=callbackInstance
+        )
 
     @staticmethod
-    def scanAndSortEvents(): #NEEDS TO BE A THREAD OR ITS LOCKING, can probably make this more efficient if no events end up overlapping
-        for line in Reader.pollLineBatch():
-            for handlerKey, handlerValue in LogParser.eventHandlers.items():
-                #Check for start flag and ignore duplicates
-                if handlerValue.startCondition.search(line) and not LogParser.eventHandlers[handlerKey].ongoing:
-                    LogParser.eventCounter += 1
-                    LogParser.eventHandlers[handlerKey].ongoing = True
-                    LogParser.eventHandlers[handlerKey].capturedEventsQueue.append(deque())
-
-                if handlerValue.ongoing:
-                    currentEventQueue = LogParser.eventHandlers[handlerKey].capturedEventsQueue[-1]
-                    currentEventQueue.append(line)
-                    #Purge check
-                    if len(LogParser.eventHandlers[handlerKey].capturedEventsQueue) > settings["eventhandler-event-queue-limit"]:
-                        LogParser.eventHandlers[handlerKey].capturedEventsQueue.popleft()
-                        
-                #Check for end flag and ignore end flags that didn't have a correlating start flag
-                if (handlerValue.endCondition is None) or (handlerValue.endCondition.search(line) and LogParser.eventHandlers[handlerKey].ongoing):
-                    LogParser.eventCounter -= 1
-                    LogParser.eventHandlers[handlerKey].ongoing = False
+    def scanAndSortEvents(): 
+        del LogParser.currentBatch
+        LogParser.currentBatch = deque(next(Reader.pollLineBatch()))
+        if len(LogParser.currentBatch) == 0:
+            raise Exception("No new lines to parse, check log location and ensure log is being written to")
+        
+        for i, line in enumerate(LogParser.currentBatch): 
+            if line in LogParser.eventHandlers: #Handle standard hashable event lines
+                LogParser.eventHandlers[line].callback.callback(i)
+            else:
+                handler: EventHandler
+                for handler in LogParser.eventHandlers.values(): #Handle regex event lines
+                    
+                    REcapture = handler.startConditionCompiled.search(line)
+                    if REcapture:
+                        handler.callback.callback(LogParser.currentBatch.copy(), i, REcapture)
+                        break
 
 """Procedure for sorting log line events
 #Take each line and store as variable as it comes in, and check against predefined regex for start conditions

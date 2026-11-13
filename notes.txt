@@ -38,3 +38,14 @@ Association of caster index (sc subcircle) and UUID
 
 
 May have some trouble getting the AI to choose to use wards, might have to simulate one more step for wards in order to get rewards
+
+
+
+
+
+
+
+
+ENTIRE ROUND:
+START:
+[DBGM] CORE_SEER       Entering Planning Phase, Duel: 17103237, Time: 6477.00

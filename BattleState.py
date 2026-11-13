@@ -1,14 +1,13 @@
 from Objects import Player, Enemy
-import asyncio
 from LogParser import LogParser
 
 class BattleState:
     def __init__(self):
         self.player = Player()
         self.enemies = []
-    def formulateAsync(self):
+    def formulate(self):
         LogParser.scanAndSortEvents()
-        print("done")
+        
 
-BattleState()
+h = BattleState().formulate()
 print(h)
