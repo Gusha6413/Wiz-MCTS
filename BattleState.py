@@ -1,13 +1,15 @@
+from re import Match
 from Objects import Player, Enemy
 from LogParser import LogParser
+from typing import Optional
 
 class BattleState:
-    def __init__(self):
-        self.player = Player()
-        self.enemies = []
-    def formulate(self):
-        LogParser.scanAndSortEvents()
-        
+    player = Player()
+    enemies : list[Enemy] = []
+    round = 0
 
-h = BattleState().formulate()
-print(h)
+    @staticmethod
+    def reset():
+        BattleState.player = Player()
+        BattleState.enemies = []
+        round = 0

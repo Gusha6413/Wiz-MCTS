@@ -39,9 +39,9 @@ class LogParser:
             else:
                 handler: EventHandler
                 for handler in LogParser.eventHandlers.values(): #Handle regex event lines
-                    
                     REcapture = handler.startConditionCompiled.search(line)
                     if REcapture:
+                        print(f"Event Found: {handler.description} at line {i}")
                         handler.callback.callback(LogParser.currentBatch.copy(), i, REcapture)
                         break
 

@@ -2,8 +2,8 @@
 from re import Match
 from typing import Optional
 
+from BattleState import BattleState
 from LogParser import LogParser
-
 
 class EventCallback():
     def callback(self, lineBatch, lineIndex, REcapture: Optional[Match] = None):
