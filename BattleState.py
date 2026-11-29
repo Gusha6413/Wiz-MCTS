@@ -82,6 +82,10 @@ class TrapSpell(Spell):
         super().__init__(spellName, school, pipCost, accuracy, AOE)
         self.modifier = modifier
 
+class PassOption(Spell):
+    def __init__(self, spellName="Pass", school: Schools=Schools.UNIVERSAL, pipCost=0, accuracy=100, AOE=False):
+        super().__init__(spellName, school, pipCost, accuracy, AOE)
+    
 
 class BattleState():
     def __init__(self):
@@ -90,11 +94,18 @@ class BattleState():
         self.round = 0
         self.firstCastTeam = None
 
+    @property.getter
+    def enemyHealthSum(self):
+        return sum([enemy.health for enemy in self.enemies])
+    
+    @property.getter
+    def enemyMaxHealthSum(self):
+        return sum([enemy.maxHealth for enemy in self.enemies])
+
+    def getBattleOver(self) -> bool: #Returns if either team health sum is 0 or less
+        return (self.enemyHealthSum <= 0) or (self.player.maxHealth <= 0)
+
     def calculateValue(self, roundCap) -> float: #(Player health - enemy healths + bladeModifiers - trapModifiers) / round
-        enemyHealthSum: int = sum([enemy.health for enemy in self.enemies])
-        enemyMaxHealthSum: int = sum([enemy.maxHealth for enemy in self.enemies])
-        playerHealth: int = self.player.health
-        playerMaxHealth: int = self.player.maxHealth
-        return (playerHealth / playerMaxHealth) - (enemyHealthSum / enemyMaxHealthSum) - (self.round / roundCap)
+        return (self.player.health / self.player.maxHealth) - (self.enemyHealthSum / self.enemyMaxHealthSum) - (self.round / roundCap)
 
         

@@ -3,35 +3,36 @@ from BattleState import Schools
 from typing import Any
 from BattleState import Enemy, Player
 from BattleState import BattleState, Spell
-from BattleState import TrapSpell, BladeSpell, DamageSpell, HealingSpell
+from BattleState import TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption
 from typing import Tuple
 from random import choice, randint
 
 class Simulator():
-    def __init__(self, roundCap = 7):
+    def __init__(self, roundCap = 20):
         self.roundCap = roundCap
 
     def runSimulations(self, currentState: BattleState) -> float:
         if not currentState.firstCastTeam:
             raise Exception("Simulation state has no first cast specified.")
 
-        simValue = 0
         for round in range(self.roundCap):
             currentState, concluded = self.simulateLogicForRound(currentState)
-            if concluded:   return currentState.calculateValue()
+            if concluded:   break
         
         return currentState.calculateValue()
 
 
     def simulateLogicForRound(self, state: BattleState) -> Tuple[BattleState, bool]: #Returns tuple of finished battlestate and a bool whether or not battle is concluded.
         playerHasFirstTurn: bool = state.firstCastTeam == 0
-        turnList: list[*list[Enemy, ...], Player] | list[Player, *list[Enemy, ...]] = \
+        turnList: List[Any] = \
             [state.player] + state.enemies \
             if playerHasFirstTurn else \
             state.enemies + [state.player]
-
+        currentCaster: Enemy | Player
         for currentCaster in turnList:
             castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
+            if len(currentCaster.availableSpells) == 1 and isinstance(currentCaster.availableSpells[0], PassOption):
+                return(state, True)
             myTeam: list[Enemy] | list[Player] = \
                 [currentCaster] if currentCaster is state.player else \
                 state.enemies
@@ -89,14 +90,9 @@ class Simulator():
                 if isinstance(cast, BladeSpell):
                     target.appliedBlades[cast.school.value].append(cast)
                     continue
-            if currentCaster is state.player: #PVE enemies don't run out of spells, they're not consumed, only player spells are
+                if isinstance(cast, PassOption):
+                    continue
+            if currentCaster is state.player and not isinstance(cast, PassOption): #PVE enemies don't run out of spells, they're not consumed, only player spells are
                 currentCaster.availableSpells.remove(cast)
-        return (state, False) #### Not quite done with this implementation yet
-
-
-'''
-Still have to implement end of round checking if battle is over with for simulation instead of always
-returning false
-'''                    
-
-        
+            
+        return (state, state.getBattleOver())
