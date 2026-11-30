@@ -25,6 +25,7 @@ class BattleParticipant():
         self.normalPips: int = 0
         self.powerPips: int = 0
         self.subcircleNum: int = -1
+        self.pPipChance = 0
         self.availableSpells: list[Spell] = []
         self.sDamage: dict[Schools, float] = {school.value: 1 for school in Schools} #School damage
         self.sResist: dict[Schools, float] = {school.value: 1 for school in Schools} #School resist

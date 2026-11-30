@@ -5,7 +5,7 @@ from BattleState import Enemy, Player
 from BattleState import BattleState, Spell
 from BattleState import TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption
 from typing import Tuple
-from random import choice, randint
+from random import choice, randint, random
 
 class Simulator():
     def __init__(self, roundCap = 20):
@@ -94,5 +94,11 @@ class Simulator():
                     continue
             if currentCaster is state.player and not isinstance(cast, PassOption): #PVE enemies don't run out of spells, they're not consumed, only player spells are
                 currentCaster.availableSpells.remove(cast)
+
+            #Reward pips based on power pip chance
+            if random()<= currentCaster.pPipChance:
+                currentCaster.powerPips += 1
+            else:
+                currentCaster.normalPips += 1
             
         return (state, state.getBattleOver())
