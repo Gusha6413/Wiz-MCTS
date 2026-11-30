@@ -30,9 +30,11 @@ class Simulator():
             state.enemies + [state.player]
         currentCaster: Enemy | Player
         for currentCaster in turnList:
-            castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
+            #End simulation if we can't choose any other cards.
             if len(currentCaster.availableSpells) == 1 and isinstance(currentCaster.availableSpells[0], PassOption):
                 return(state, True)
+
+            castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
             myTeam: list[Enemy] | list[Player] = \
                 [currentCaster] if currentCaster is state.player else \
                 state.enemies
@@ -92,6 +94,8 @@ class Simulator():
                     continue
                 if isinstance(cast, PassOption):
                     continue
+                    
+            #Get rid of used cards for simulated player
             if currentCaster is state.player and not isinstance(cast, PassOption): #PVE enemies don't run out of spells, they're not consumed, only player spells are
                 currentCaster.availableSpells.remove(cast)
 
