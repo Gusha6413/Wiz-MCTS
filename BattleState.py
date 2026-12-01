@@ -32,7 +32,7 @@ class BattleParticipant():
         self.appliedTraps: dict[Schools, List[TrapSpell]] = {school.value: [] for school in Schools} # Self trap multipliers (debuff)
         self.appliedBlades: dict[Schools, List[BladeSpell]] = {school.value: [] for school in Schools} # Self blade multipliers (buff)
     
-    @property.getter
+    @property
     def totalPips(self):
         return self.powerPips * 2 + self.normalPips
 
@@ -89,22 +89,22 @@ class PassOption(Spell):
     
 
 class BattleState():
-    def __init__(self):
-        self.player = Player()
-        self.enemies: list[Enemy] = [] #Index is sc number
-        self.round = 0
-        self.firstCastTeam = None
+    def __init__(self, player: Player, enemies: List[Enemy], round: int, firstCastTeam: int):
+        self.player = player
+        self.enemies = enemies #Index is sc number
+        self.round = round
+        self.firstCastTeam = firstCastTeam
 
-    @property.getter
+    @property
     def enemyHealthSum(self):
         return sum([enemy.health for enemy in self.enemies])
     
-    @property.getter
+    @property
     def enemyMaxHealthSum(self):
         return sum([enemy.maxHealth for enemy in self.enemies])
 
     def getBattleOver(self) -> bool: #Returns if either team health sum is 0 or less
-        return (self.enemyHealthSum <= 0) or (self.player.maxHealth <= 0)
+        return (self.enemyHealthSum <= 0) or (self.player.health <= 0)
 
     def calculateValue(self, roundCap) -> float: #(Player health - enemy healths + bladeModifiers - trapModifiers) / round
         return (self.player.health / self.player.maxHealth) - (self.enemyHealthSum / self.enemyMaxHealthSum) - (self.round / roundCap)

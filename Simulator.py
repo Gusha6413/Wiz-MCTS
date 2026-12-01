@@ -1,4 +1,3 @@
-from typing_extensions import List
 from BattleState import Schools
 from typing import Any
 from BattleState import Enemy, Player
@@ -12,29 +11,32 @@ class Simulator():
         self.roundCap = roundCap
 
     def runSimulations(self, currentState: BattleState) -> float:
-        if not currentState.firstCastTeam:
-            raise Exception("Simulation state has no first cast specified.")
 
         for round in range(self.roundCap):
             currentState, concluded = self.simulateLogicForRound(currentState)
-            if concluded:   break
-        
-        return currentState.calculateValue()
+            if concluded:
+                break
+        print(f"end of simulation at round {currentState.round}")
+        return currentState.calculateValue(self.roundCap)
 
 
     def simulateLogicForRound(self, state: BattleState) -> Tuple[BattleState, bool]: #Returns tuple of finished battlestate and a bool whether or not battle is concluded.
+        state.round += 1
         playerHasFirstTurn: bool = state.firstCastTeam == 0
-        turnList: List[Any] = \
+        turnList: list[Any] = \
             [state.player] + state.enemies \
             if playerHasFirstTurn else \
             state.enemies + [state.player]
         currentCaster: Enemy | Player
         for currentCaster in turnList:
-            #End simulation if we can't choose any other cards.
+           
+            castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
+             #End simulation if we can't choose any other cards.
+
             if len(currentCaster.availableSpells) == 1 and isinstance(currentCaster.availableSpells[0], PassOption):
                 return(state, True)
-
-            castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
+            if len(castableSpells) == 0:
+                raise Exception("Ensure that each battle participant has at least a PassOption spell in their deck.")
             myTeam: list[Enemy] | list[Player] = \
                 [currentCaster] if currentCaster is state.player else \
                 state.enemies
@@ -52,15 +54,15 @@ class Simulator():
             if (isinstance(cast, DamageSpell) or isinstance(cast, TrapSpell)): #Non friendly spells
                 castTargets = \
                     otherTeam if cast.isAOE else \
-                        list(choice(otherTeam))
+                        [choice(otherTeam)]
 
             #Process targets
             for target in castTargets:
                 if isinstance(cast, DamageSpell):
                     ## Apply caster damage stat sDamage and caster sAppliedMultiplier and target sResist for school of attack type
                     basePerceivedDamage = cast.accuracy * ((cast.minValue + cast.maxValue) / 2)
-                    casterBlades: dict[Schools, List[BladeSpell]] = currentCaster.appliedBlades
-                    targetTraps: dict[Schools, List[TrapSpell]] = target.appliedTraps
+                    casterBlades: dict[Schools, list[BladeSpell]] = currentCaster.appliedBlades
+                    targetTraps: dict[Schools, list[TrapSpell]] = target.appliedTraps
                     wardMultiplier = 1
                     for schoolSpecificBlade in casterBlades[cast.school.value]:
                         schoolSpecificBlade: BladeSpell
@@ -80,7 +82,8 @@ class Simulator():
                         targetTraps[Schools.UNIVERSAL.value].remove(univeralTrap)
                     scaledPerceivedDamage = basePerceivedDamage * target.sResist[cast.school.value] * currentCaster.sDamage[cast.school.value] * wardMultiplier
                     target.health -= scaledPerceivedDamage
-                    target.health = min(target.health, 0)
+                    target.health = max(target.health, 0)
+    
                     continue
                 if isinstance(cast, HealingSpell):
                     target.health += cast.accuracy * ((cast.minValue + cast.maxValue) / 2)
@@ -104,5 +107,4 @@ class Simulator():
                 currentCaster.powerPips += 1
             else:
                 currentCaster.normalPips += 1
-            
         return (state, state.getBattleOver())
