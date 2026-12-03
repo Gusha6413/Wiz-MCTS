@@ -1,36 +1,31 @@
-from BattleState import Schools
-from typing import Any
-from BattleState import Enemy, Player
-from BattleState import BattleState, Spell
-from BattleState import TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption
-from typing import Tuple
-from random import choice, randint, random
+from BattleState import BattleState
+from BattleObjects import Schools, Enemy, Player, Spell, TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption
+from random import choice, random
+from DebugHelper import printD
 
 class Simulator():
-    def __init__(self, roundCap = 20):
+    def __init__(self, roundCap = 14):
         self.roundCap = roundCap
 
-    def runSimulations(self, currentState: BattleState) -> float:
-
+    def runSimulations(self, currentState: BattleState, forceSpellIndex: int | None=None) -> float:
         for round in range(self.roundCap):
-            currentState, concluded = self.simulateLogicForRound(currentState)
+            currentState, concluded = self.simulateLogicForRound(currentState, forceSpellIndex)
             if concluded:
                 break
-        print(f"end of simulation at round {currentState.round}")
-        return currentState.calculateValue(self.roundCap)
+
+        return currentState.calculateValue(currentState, self.roundCap)
 
 
-    def simulateLogicForRound(self, state: BattleState) -> Tuple[BattleState, bool]: #Returns tuple of finished battlestate and a bool whether or not battle is concluded.
+    def simulateLogicForRound(self, state: BattleState, forceSpellIndex: int | None) -> tuple[BattleState, bool]: #Returns tuple of finished battlestate and a bool whether or not battle is concluded.
         state.round += 1
         playerHasFirstTurn: bool = state.firstCastTeam == 0
-        turnList: list[Any] = \
+        turnList: list[any] = \
             [state.player] + state.enemies \
             if playerHasFirstTurn else \
             state.enemies + [state.player]
         currentCaster: Enemy | Player
         for currentCaster in turnList:
-           
-            castableSpells: list[Spell] = [spell for spell in currentCaster.availableSpells if spell.pipCost <= currentCaster.totalPips]
+            castableSpells: list[Spell] = currentCaster.castableSpells
              #End simulation if we can't choose any other cards.
 
             if len(currentCaster.availableSpells) == 1 and isinstance(currentCaster.availableSpells[0], PassOption):
@@ -43,14 +38,21 @@ class Simulator():
             otherTeam: list[Enemy] | list[Player] = \
                 state.enemies if currentCaster is state.player else \
                 [state.player]
-            cast: Spell = choice(castableSpells)
+
+            #Force cast initial spell
+            if forceSpellIndex is not None and state.round == 1 and currentCaster is state.player:
+                printD(f"I am player and forced to cast {castableSpells[forceSpellIndex].name}, my list of castable spells: {[spell.name for spell in castableSpells]}")
+                cast: Spell = castableSpells[forceSpellIndex]
+            else:
+                printD(state.round)
+                cast: Spell = choice(castableSpells)
             castTargets = []
             #Decide cast target(s) for simulation based on spell chosen
             if (isinstance(cast, HealingSpell) or isinstance(cast, BladeSpell)): #Friendly spells
-                castTargets = \
+                castTargets: list[Enemy | Player] | list[Enemy] | list[Player] = \
                     myTeam if cast.isAOE else \
-                        (list(currentCaster) if cast.forcedSelfCast else \
-                        list(choice(myTeam)))
+                        ([currentCaster] if cast.forcedSelfCast else \
+                        [choice(myTeam)])
             if (isinstance(cast, DamageSpell) or isinstance(cast, TrapSpell)): #Non friendly spells
                 castTargets = \
                     otherTeam if cast.isAOE else \
@@ -100,6 +102,7 @@ class Simulator():
                     
             #Get rid of used cards for simulated player
             if currentCaster is state.player and not isinstance(cast, PassOption): #PVE enemies don't run out of spells, they're not consumed, only player spells are
+                printD(f"removing spell {cast} from {[spell for spell in currentCaster.availableSpells]}")
                 currentCaster.availableSpells.remove(cast)
 
             #Reward pips based on power pip chance

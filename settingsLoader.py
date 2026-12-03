@@ -7,6 +7,7 @@ class SettingsMappings(Enum):
     DEV_LOG_LOC = "developer-log-location"
     EVENT_QUEUE_LIM = "eventhandler-event-queue-limit"
     EVENTHANDLERS_LOC = "eventhandler-json-location"
+    ENABLE_PRINTD = "enable-debug-prints"
 
 class Settings(): #Make singleton
     _jsonSettings = {}
