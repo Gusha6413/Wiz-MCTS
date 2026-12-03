@@ -21,23 +21,33 @@ class Engine():
         CaptureRoundStart().subscribe()
 
 player = Player()
-player.health = player.maxHealth = 5001
+player.health = 1
+player.school = Schools.DEATH
+player.maxHealth = 1171
+player.pPipChance = 1
 player.availableSpells = [
-    DamageSpell("Dragon fella", Schools.FIRE, 1500, 2000, 0, 1, False),
-    BladeSpell("Blade fire", Schools.FIRE, 4, 0, 1),
-    BladeSpell("Blade balance", Schools.BALANCE, 40, 0, 1),
-    DamageSpell("TestSpell3", Schools.FIRE, 3, 7, 2, 1, False), 
-    DamageSpell("TestSpell4", Schools.FIRE, 1, 2, 3, 1, False),
-    DamageSpell("TestSpell4", Schools.FIRE, 1, 2, 3, 1, False), 
+    BladeSpell("Death Blade", Schools.DEATH, 1.35, 0, 1),
+    DamageSpell("Banshee", Schools.DEATH, 245, 305, 3, 0.85),
+    DamageSpell("Vampire", Schools.DEATH, 335, 335, 4, 0.85),
+    HealingSpell("Random Fake Healing Spell Name Here", Schools.LIFE, 335, 400, 0, 0.9),
+    TrapSpell("Death Trap", Schools.DEATH, 1.3, 0, 1),
+    DamageSpell("Vampire", Schools.DEATH, 335, 335, 4, 0.85),
+    DamageSpell("Vampire", Schools.DEATH, 335, 335, 4, 0.85),
     PassOption()
     ] 
+player.powerPips = 3
 player.normalPips = 3
-enemy = Enemy("Idk")
-enemy.health = enemy.maxHealth = 5000
-enemy.availableSpells = [DamageSpell("TestSpell1", Schools.DEATH, 1000, 1000, 3, 1, False), PassOption()]
+enemy = Enemy("Baron Greebly")
+enemy.health = enemy.maxHealth = 550
+enemy.availableSpells = [
+    DamageSpell("RandomBullshit", Schools.ICE, 245, 305, 1, 0.85),
+    PassOption()
+    ]
+enemy.normalPips = 10
+enemy.school = Schools.ICE
 
-for i in range(10):
-    iterations = 750
+for i in range(3):
+    iterations = 1500
     choiceSum = 0
     bestChoice: tuple[float, str] = None
     worstChoice: tuple[float, str] = None
@@ -55,6 +65,6 @@ for i in range(10):
         
     
     print(f"Choice is {bestChoice[1]}")
-    print(f"\tMakeup score of {round(bestChoice[0]/choiceSum*100, 2)}% over {1/len(player.castableSpells)*100}%")
-    print(f"\tScore makeup average stray {round(bestChoice[0]/choiceSum / (1/len(player.castableSpells)), 4)}x")
+    print(f"\tScore domination over hypothetical average +{round((bestChoice[0]/choiceSum*100)-(1/len(player.castableSpells)*100), 2)}% ({round(bestChoice[0]/choiceSum*100, 2)}% - {1/len(player.castableSpells)*100}%)")
+    print(f"\tScore domination over worst +{round((bestChoice[0]/choiceSum*100)-(worstChoice[0]/choiceSum*100), 2)}% ({round(bestChoice[0]/choiceSum*100, 2)}% - {round(worstChoice[0]/choiceSum*100, 2)}%)")
     print(f"\tBest is {round(bestChoice[0]/worstChoice[0],4)}x score of the worst")

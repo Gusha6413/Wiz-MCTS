@@ -1,11 +1,26 @@
+from math import floor
 from BattleState import BattleState
-from BattleObjects import Schools, Enemy, Player, Spell, TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption
+from BattleObjects import Schools, Enemy, Player, Spell, TrapSpell, BladeSpell, DamageSpell, HealingSpell, PassOption, BattleParticipant
 from random import choice, random
 from DebugHelper import printD
 
 class Simulator():
-    def __init__(self, roundCap = 14):
+    def __init__(self, roundCap = 7):
         self.roundCap = roundCap
+
+    def processPipUsage(self, cast: Spell, caster: BattleParticipant) -> tuple[int, int]: #Returns (newNormalPips, newPowerPips)
+        cost: int = cast.pipCost
+        currentPowerPips = caster.powerPips
+        currentNormalPips = caster.normalPips
+        if cast.school == caster.school:
+            powerPipUsed = min(currentPowerPips, floor(cost / 2) + max(0, (cost%2) - cost))
+            powerPipRemaining = currentPowerPips - powerPipUsed
+            normalPipRemaining = currentNormalPips - max(0, cost - (2 * powerPipUsed))
+        else:
+            normalPipUsed = min(currentNormalPips, cost)
+            normalPipRemaining = currentNormalPips - normalPipUsed
+            powerPipRemaining = currentPowerPips - max(0, cost-currentNormalPips)
+        return (normalPipRemaining, powerPipRemaining)
 
     def runSimulations(self, currentState: BattleState, forceSpellIndex: int | None=None) -> float:
         for round in range(self.roundCap):
@@ -13,7 +28,7 @@ class Simulator():
             if concluded:
                 break
 
-        return currentState.calculateValue(currentState, self.roundCap)
+        return currentState.calculateValue(currentState)#, self.roundCap)
 
 
     def simulateLogicForRound(self, state: BattleState, forceSpellIndex: int | None) -> tuple[BattleState, bool]: #Returns tuple of finished battlestate and a bool whether or not battle is concluded.
@@ -100,13 +115,17 @@ class Simulator():
                 if isinstance(cast, PassOption):
                     continue
                     
-            #Get rid of used cards for simulated player
+            #Get rid of used cards for simulated player and get rid of pips
             if currentCaster is state.player and not isinstance(cast, PassOption): #PVE enemies don't run out of spells, they're not consumed, only player spells are
                 printD(f"removing spell {cast} from {[spell for spell in currentCaster.availableSpells]}")
                 currentCaster.availableSpells.remove(cast)
+                
+                newNormalPips, newPowerPips = self.processPipUsage(cast, currentCaster)
+                currentCaster.normalPips = newNormalPips
+                currentCaster.powerPips = newPowerPips
 
             #Reward pips based on power pip chance
-            if random()<= currentCaster.pPipChance:
+            if random() <= currentCaster.pPipChance:
                 currentCaster.powerPips += 1
             else:
                 currentCaster.normalPips += 1

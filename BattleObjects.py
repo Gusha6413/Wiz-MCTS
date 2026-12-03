@@ -16,6 +16,7 @@ class BattleParticipant():
     def __init__(self):
         self.name: str = ""
         self.id: int = 0
+        self.school: Schools = Schools.UNIVERSAL
         self.maxHealth: int = 0
         self.health: int = 0
         self.normalPips: int = 0

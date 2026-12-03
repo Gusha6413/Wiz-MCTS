@@ -39,7 +39,7 @@ class BattleState():
         self.enemies = enemies #Index is sc number
         self.round = round
         self.firstCastTeam = firstCastTeam
-        self.calculateValue = EvaluationFunctions.healthSumPreferLowRound
+        self.calculateValue = EvaluationFunctions.healthSum
 
     @property
     def enemyHealthSum(self):
