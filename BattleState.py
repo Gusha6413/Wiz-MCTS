@@ -24,7 +24,6 @@ class BattleState():
 
     @staticmethod
     def _cloneParticipant(participant):
-        """Copy mutable battle data while sharing unchanged spell objects."""
         cloned = copy(participant)
         cloned.availableSpells = list(participant.availableSpells)
         cloned.sDamage = participant.sDamage.copy()
