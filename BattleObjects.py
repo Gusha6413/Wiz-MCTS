@@ -30,8 +30,16 @@ class BattleParticipant():
         self.appliedBlades: dict[Schools, list[BladeSpell]] = {school.value: [] for school in Schools} # Self blade multipliers (buff)
     
     @property
-    def castableSpells(self) -> list[Spell]:
-        return [spell for spell in self.availableSpells if spell.pipCost <= self.totalPips]
+    def castableSpells(self):
+        return [
+            spell for spell in self.availableSpells
+            if spell.pipCost <= (
+                self.normalPips +
+                self.powerPips * (
+                    2 if spell.school == self.school else 1
+                )
+            )
+        ]
 
     @property
     def totalPips(self):

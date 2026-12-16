@@ -2,11 +2,6 @@ from enum import Enum
 from json import load as jsonload
 
 class SettingsMappings(Enum):
-    LOG_LOC = "log-location"
-    DEV_MODE = "developer-mode"
-    DEV_LOG_LOC = "developer-log-location"
-    EVENT_QUEUE_LIM = "eventhandler-event-queue-limit"
-    EVENTHANDLERS_LOC = "eventhandler-json-location"
     ENABLE_PRINTD = "enable-debug-prints"
 
 class Settings(): #Make singleton

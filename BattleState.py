@@ -1,45 +1,15 @@
-from re import Match
-from LogParser import LogParser
-from typing import Optional, List
 from BattleObjects import *
-from math import exp, log
-    
-
-class EvaluationFunctions():
-    @staticmethod
-    def helper_sigmoid(val: float) -> float:
-        return 1 / (1 + exp(-val))
-
-    @staticmethod
-    def helper_iSigmoid(val: float) -> float:
-        if not (0 < val < 1):
-            raise ValueError("Inverse sigmoid requires 0 < x < 1")
-        return log(val / (1 - val))
-    
-    @staticmethod
-    def healthSum(state: BattleState):
-        playerHealthScaled = state.player.health / state.player.maxHealth
-        enemyHealthSumScaled = state.enemyHealthSum / state.enemyMaxHealthSum
-        return EvaluationFunctions.helper_sigmoid(
-            playerHealthScaled - enemyHealthSumScaled
-        )
-
-    @staticmethod
-    def healthSumPreferLowRound(state: BattleState, roundCap: int, roundWeight: int = 1):
-        playerHealthScaled = state.player.health / state.player.maxHealth
-        enemyHealthSumScaled = state.enemyHealthSum / state.enemyMaxHealthSum
-        roundScaled = (state.round / roundCap) * roundWeight
-        return EvaluationFunctions.helper_sigmoid(
-            playerHealthScaled - enemyHealthSumScaled - roundScaled
-        )
+from ValueFunctions import ValueFunctions
+from copy import copy
 
 class BattleState():
-    def __init__(self, player: Player, enemies: List[Enemy], round: int, firstCastTeam: int):
+    def __init__(self, player: Player, enemies: list[Enemy], round: int, firstCastTeam: int, evaluationFunc: ValueFunctions = ValueFunctions.default):
         self.player = player
         self.enemies = enemies #Index is sc number
         self.round = round
         self.firstCastTeam = firstCastTeam
-        self.calculateValue = EvaluationFunctions.healthSum
+        self.ranOutOfCards = False
+        self.calculateValue = evaluationFunc
 
     @property
     def enemyHealthSum(self):
@@ -51,3 +21,28 @@ class BattleState():
 
     def getBattleOver(self) -> bool: #Returns if either team health sum is 0 or less
         return (self.enemyHealthSum <= 0) or (self.player.health <= 0)
+
+    @staticmethod
+    def _cloneParticipant(participant):
+        """Copy mutable battle data while sharing unchanged spell objects."""
+        cloned = copy(participant)
+        cloned.availableSpells = list(participant.availableSpells)
+        cloned.sDamage = participant.sDamage.copy()
+        cloned.sResist = participant.sResist.copy()
+        cloned.appliedBlades = {
+            school: list(blades)
+            for school, blades in participant.appliedBlades.items()
+        }
+        cloned.appliedTraps = {
+            school: list(traps)
+            for school, traps in participant.appliedTraps.items()
+        }
+
+        return cloned
+
+    def clone(self):
+        cloned = copy(self)
+        cloned.player = self._cloneParticipant(self.player)
+        cloned.enemies = [self._cloneParticipant(enemy) for enemy in self.enemies]
+
+        return cloned
