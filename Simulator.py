@@ -47,7 +47,7 @@ class Simulator():
         for currentCaster in turnList:
             if currentCaster.health <= 0:
                 continue
-            castableSpells: list[Spell] = currentCaster.castableSpells\
+            castableSpells: list[Spell] = currentCaster.castableSpells
 
             #End simulation if we can't choose any other cards.
             if len(currentCaster.availableSpells) == 1 and isinstance(currentCaster.availableSpells[0], PassOption):

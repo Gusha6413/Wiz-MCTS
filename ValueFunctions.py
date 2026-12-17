@@ -69,7 +69,7 @@ class ValueFunctions():
 
     @staticmethod
     def default(state: BattleState, roundCap, *args):
-        if state.player.health <= 0:    return ValueFunctions.helper_sigmoid(-10)
+        if state.player.health <= 0:    return 0.001
         bladeWeight = 0.5
         enemyHealthWeight = -2
         playerHealthWeight = 0
@@ -81,5 +81,5 @@ class ValueFunctions():
         bladeScore *= bladeWeight
         enemyHealthScore = (state.enemyHealthSum / state.enemyMaxHealthSum) * enemyHealthWeight
         playerHealthScore = (state.player.health / state.player.maxHealth) * playerHealthWeight
-        score = baseLine + enemyHealthScore + playerHealthScore
+        score = baseLine + enemyHealthScore + playerHealthScore + bladeScore
         return ValueFunctions.helper_sigmoid(score)

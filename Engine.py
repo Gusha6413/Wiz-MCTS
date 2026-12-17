@@ -1,3 +1,4 @@
+from configparser import BasicInterpolation
 from typing import Any
 from math import log
 from time import time
@@ -44,8 +45,8 @@ class Node():
 class MCTree():
     def __init__(self, rootState: BattleState):
         self.root = Node(None, rootState)
-        self.simulator = Simulator(7)
-        self.explorationConstant = 2 ** 0.5
+        self.simulator = Simulator(14)
+        self.explorationConstant = 3 ** 0.5
         self.debugging = getDebugSetting()
         self.nodeCount = 0 #Purely for stats
 
@@ -57,15 +58,30 @@ class MCTree():
 
         return exploitation + exploration
     
-    def selectionPhase(self) -> Node | None:
+    def selectionPhase(self):
         node = self.root
+
         while True:
-            if len(node.untriedActions) != 0:
-                return node
-            if not node.children:
+            # Never expand a completed battle.
+            if node.isTerminal:
                 return None
 
-            node = max(node.children, key=lambda child: self.getUCTValue(node, child))
+            if node.untriedActions:
+                return node
+
+            # Only descend into children that can still be explored.
+            eligibleChildren = [
+                child for child in node.children
+                if not child.isTerminal
+            ]
+
+            if not eligibleChildren:
+                return None
+
+            node = max(
+                eligibleChildren,
+                key=lambda child: self.getUCTValue(node, child)
+            )
 
     def expansionPhase(self, node: Node) -> Node | None:
         if not node.untriedActions:
@@ -78,6 +94,9 @@ class MCTree():
         child = Node(parent=node, state=clonedState)
         child.action = action
         child.isTerminal = concluded
+
+        if concluded:
+            child.untriedActions.clear()
 
         node.children.add(child)
         self.nodeCount += 1
@@ -137,38 +156,47 @@ class MCTree():
 
 
 player = Player()
-player.health = 500
-player.school = Schools.DEATH
-player.maxHealth = 1171
-player.sDamage[Schools.DEATH] = 1
-player.pPipChance = 0.9
+player.health = 3491
+player.school = Schools.BALANCE
+player.maxHealth = 3672
+player.sDamage[Schools.BALANCE] = 1.44
+player.sDamage[Schools.FIRE] = 1.23
+player.sDamage[Schools.ICE] = 1.08
+player.sDamage[Schools.STORM] = 1.08
+player.sDamage[Schools.MYTH] = 1.08
+player.sDamage[Schools.LIFE] = 1.18
+player.sDamage[Schools.DEATH] = 1.08
+for schools in Schools:
+    player.sResist[schools] = 1 - 0.13
+player.pPipChance = 0.53
 player.availableSpells = [
-    BladeSpell("Death Blade", Schools.DEATH, 1.35, 0, 1),
-    DamageSpell("Banshee", Schools.DEATH, 245, 305, 3, 0.85),
-    DamageSpell("Vampire", Schools.DEATH, 335, 335, 4, 1),
-    HealingSpell("Heal of some sort", Schools.LIFE, 400, 400, 2, 1),
-    TrapSpell("Death Trap", Schools.DEATH, 1.3, 0, 1),
-    DamageSpell("Mega Vampire", Schools.DEATH, 550, 550, 4, 1),
+    BladeSpell("Blade Storm", Schools.BALANCE, 1.2, 1, 1, True),
+    DamageSpell("Locus Swarm", Schools.BALANCE, 245, 305, 3, 0.85),
+    DamageSpell("Spinning Scythe", Schools.BALANCE, 475, 475, 5, 0.85),
+    DamageSpell("Power Nova", Schools.BALANCE, 665, 665, 7, 0.85, True),
+    DamageSpell("Sandstorm", Schools.BALANCE, 255, 295, 4, 0.85, True),
+    HealingSpell("Pixie", Schools.LIFE, 400, 400, 2, 1, False, True),
+    HealingSpell("Satyr", Schools.LIFE, 860, 860, 4, 0.9),
     PassOption()
     ] 
-player.powerPips = 0
-player.normalPips = 4
-enemy = Enemy("Baron Greebly")
-enemy.health = enemy.maxHealth = 600
+player.powerPips = 1
+player.normalPips = 2
+enemy = Enemy("Gniss")
+enemy.health = 800
+enemy.maxHealth = 800
 enemy.availableSpells = [
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
-    DamageSpell("Random Damage", Schools.ICE, 500, 500, 3, 1),
+    BladeSpell("Myth Blade", Schools.MYTH, 1.35, 0, 1),
+    TrapSpell("Myth Trap", Schools.MYTH, 1.4, 0, 1),
+    DamageSpell("Blood Bat", Schools.MYTH, 70, 110, 1, 0.8),
+    DamageSpell("Ghoul", Schools.DEATH, 160, 160, 2, 0.85),
+    DamageSpell("Fire Elf", Schools.FIRE, 260, 260, 2, 0.75),
+    DamageSpell("Storm Shark", Schools.STORM, 375, 435, 3, 0.7),
     PassOption()
     ]
-enemy.normalPips = 3
-enemy.school = Schools.ICE
+enemy.normalPips = 2
+enemy.school = Schools.MYTH
+enemy.sResist[Schools.MYTH] = 0.4
+enemy.sResist[Schools.STORM] = 1.3
 rootState = BattleState(player=player, enemies=[enemy], round=0, firstCastTeam=0)
 tree = MCTree(rootState)
-print(tree.getBestChoice(timeOut=15).name)
+print(tree.getBestChoice(timeOut=30).name)
